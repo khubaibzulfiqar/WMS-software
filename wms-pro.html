@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WMSPro — Warehouse Management</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   CSS VARIABLES — Blue Professional Theme
+   ============================================================ */
+:root {
+  --bg:        #050c1a;
+  --bg2:       #081322;
+  --panel:     #0b1a2e;
+  --panel2:    #0f2040;
+  --border:    #1a3358;
+  --border2:   #224070;
+  --blue:      #2d7ef0;
+  --blue-lt:   #4d94ff;
+  --blue-dim:  rgba(45,126,240,0.12);
+  --cyan:      #00c8e0;
+  --success:   #10d98a;
+  --danger:    #f04f4f;
+  --warn:      #f5a623;
+  --text:      #dce8ff;
+  --text2:     #6e8db5;
+  --text3:     #324d72;
+  --mono:      'IBM Plex Mono', monospace;
+  --sans:      'Sora', sans-serif;
+  --r:         8px;
+  --sb:        230px;
+  --ease:      cubic-bezier(.4,0,.2,1);
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+html { scroll-behavior:smooth; }
+body {
+  font-family:var(--sans); background:var(--bg);
+  color:var(--text); min-height:100vh; overflow-x:hidden;
+}
+button { cursor:pointer; font-family:var(--sans); }
+input,select,textarea { font-family:var(--sans); }
+a { text-decoration:none; color:inherit; }
+
+/* Grid BG */
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:
+    linear-gradient(rgba(45,126,240,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(45,126,240,.03) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+
+/* ============================================================
+   LOGIN
+   ============================================================ */
+#loginPage {
+  display:flex; align-items:center; justify-content:center;
+  min-height:100vh; position:relative; z-index:1;
+}
+#loginPage::after {
+  content:''; position:absolute; pointer-events:none;
+  width:600px; height:600px; border-radius:50%;
+  background:radial-gradient(circle,rgba(45,126,240,.12) 0%,transparent 70%);
+}
+.login-card {
+  position:relative; z-index:2;
+  background:var(--panel); border:1px solid var(--border2);
+  border-radius:14px; padding:44px 40px; width:100%; max-width:420px;
+  box-shadow:0 0 80px rgba(0,0,0,.6),0 0 0 1px rgba(45,126,240,.1);
+}
+.lc-brand { display:flex; align-items:center; gap:10px; margin-bottom:28px; }
+.lc-icon {
+  width:38px; height:38px; border-radius:8px; flex-shrink:0;
+  background:linear-gradient(135deg,var(--blue),var(--cyan));
+  display:flex; align-items:center; justify-content:center;
+  font-size:15px; font-weight:700; color:#fff; font-family:var(--mono);
+  box-shadow:0 4px 16px rgba(45,126,240,.4);
+}
+.lc-name { font-size:18px; font-weight:700; }
+.lc-name span { color:var(--blue-lt); }
+.lc-title { font-size:22px; font-weight:600; margin-bottom:6px; }
+.lc-sub { font-size:13px; color:var(--text2); margin-bottom:24px; }
+.lc-hint {
+  background:rgba(45,126,240,.07); border:1px solid rgba(45,126,240,.2);
+  border-radius:6px; padding:12px 14px; font-size:12px; color:var(--text2);
+  font-family:var(--mono); margin-bottom:22px; line-height:2;
+}
+.lc-hint b { color:var(--cyan); }
+#loginErr { color:var(--danger); font-size:12px; margin-bottom:10px; display:none; }
+
+/* ============================================================
+   FORM ELEMENTS
+   ============================================================ */
+.field { margin-bottom:15px; }
+.field label {
+  display:block; font-size:11px; font-weight:600;
+  letter-spacing:1.2px; text-transform:uppercase;
+  color:var(--text2); margin-bottom:7px;
+}
+.field input,.field select,.field textarea {
+  width:100%; background:var(--panel2); border:1px solid var(--border);
+  color:var(--text); padding:10px 13px; border-radius:var(--r);
+  font-size:14px; outline:none; transition:border-color .2s,box-shadow .2s;
+}
+.field input:focus,.field select:focus,.field textarea:focus {
+  border-color:var(--blue); box-shadow:0 0 0 3px rgba(45,126,240,.15);
+}
+.field select option { background:var(--panel2); }
+.field textarea { resize:vertical; }
+.field-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn {
+  display:inline-flex; align-items:center; gap:7px;
+  padding:10px 18px; border:none; border-radius:var(--r);
+  font-size:13px; font-weight:600; transition:all .15s var(--ease);
+  white-space:nowrap; cursor:pointer; font-family:var(--sans);
+}
+.btn-primary {
+  background:linear-gradient(135deg,var(--blue),#1a60d0); color:#fff;
+  box-shadow:0 4px 14px rgba(45,126,240,.35);
+}
+.btn-primary:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(45,126,240,.5); }
+.btn-outline { background:transparent; color:var(--text2); border:1px solid var(--border2); }
+.btn-outline:hover { border-color:var(--blue); color:var(--blue-lt); }
+.btn-danger { background:rgba(240,79,79,.1); color:var(--danger); border:1px solid rgba(240,79,79,.25); }
+.btn-danger:hover { background:var(--danger); color:#fff; }
+.btn-success { background:rgba(16,217,138,.1); color:var(--success); border:1px solid rgba(16,217,138,.25); }
+.btn-success:hover { background:var(--success); color:#fff; }
+.btn-warn { background:rgba(245,166,35,.1); color:var(--warn); border:1px solid rgba(245,166,35,.25); }
+.btn-sm { padding:6px 11px; font-size:12px; }
+.btn-icon { padding:7px; border-radius:6px; }
+.btn-full { width:100%; justify-content:center; padding:12px; font-size:14px; }
+
+/* ============================================================
+   SHELL / SIDEBAR
+   ============================================================ */
+#appShell { display:none; min-height:100vh; position:relative; z-index:1; }
+
+.sidebar {
+  position:fixed; top:0; left:0; bottom:0; width:var(--sb);
+  background:var(--panel); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; z-index:100;
+  transition:transform .3s var(--ease);
+}
+.sb-brand {
+  padding:20px 18px 18px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:10px;
+}
+.sb-icon {
+  width:34px; height:34px; border-radius:7px; flex-shrink:0;
+  background:linear-gradient(135deg,var(--blue),var(--cyan));
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px; font-weight:700; color:#fff; font-family:var(--mono);
+  box-shadow:0 4px 12px rgba(45,126,240,.35);
+}
+.sb-title { font-size:15px; font-weight:700; }
+.sb-title span { color:var(--blue-lt); }
+.sb-sub { font-size:10px; color:var(--text3); margin-top:1px; }
+
+.nav { flex:1; padding:14px 0; overflow-y:auto; }
+.nav-section { padding:10px 18px 4px; font-size:9px; letter-spacing:2px; text-transform:uppercase; color:var(--text3); font-weight:600; }
+.nav-link {
+  display:flex; align-items:center; gap:10px; padding:10px 18px;
+  font-size:13px; color:var(--text2); cursor:pointer;
+  transition:all .15s; border-left:2px solid transparent; user-select:none;
+}
+.nav-link:hover { color:var(--text); background:rgba(45,126,240,.06); }
+.nav-link.active { color:var(--blue-lt); border-left-color:var(--blue); background:rgba(45,126,240,.1); }
+.nav-link .ni { font-size:15px; width:18px; text-align:center; }
+.nav-badge {
+  margin-left:auto; font-size:10px; font-family:var(--mono);
+  background:rgba(240,79,79,.15); color:var(--danger);
+  padding:1px 7px; border-radius:10px; display:none;
+}
+
+.sb-user {
+  padding:14px 18px; border-top:1px solid var(--border);
+  display:flex; align-items:center; gap:10px;
+}
+.sb-avatar {
+  width:32px; height:32px; border-radius:50%;
+  background:linear-gradient(135deg,var(--blue),var(--cyan));
+  color:#fff; display:flex; align-items:center; justify-content:center;
+  font-weight:700; font-size:12px; flex-shrink:0;
+}
+.sb-uname { font-size:13px; font-weight:500; }
+.sb-urole { font-size:10px; color:var(--text3); }
+
+/* ============================================================
+   MAIN / TOPBAR
+   ============================================================ */
+.main { margin-left:var(--sb); display:flex; flex-direction:column; min-height:100vh; }
+.topbar {
+  position:sticky; top:0; z-index:50;
+  background:rgba(5,12,26,.9); backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  height:58px; padding:0 26px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.tb-left { display:flex; align-items:center; gap:12px; }
+.tb-title { font-size:15px; font-weight:600; }
+.tb-right { display:flex; align-items:center; gap:10px; }
+.tb-date { font-size:11px; color:var(--text3); font-family:var(--mono); }
+.hamburger { display:none; background:none; border:none; color:var(--text); font-size:20px; padding:4px; }
+
+/* ============================================================
+   CONTENT / PAGES
+   ============================================================ */
+.content { padding:26px; flex:1; }
+.page { display:none; animation:fadeUp .22s var(--ease); }
+.page.active { display:block; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+/* ============================================================
+   STAT CARDS
+   ============================================================ */
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:22px; }
+.sc {
+  background:var(--panel); border:1px solid var(--border);
+  border-radius:10px; padding:18px 20px;
+  position:relative; overflow:hidden; transition:border-color .2s,transform .2s;
+}
+.sc:hover { border-color:var(--border2); transform:translateY(-2px); }
+.sc-glow { position:absolute; top:-20px; right:-20px; width:80px; height:80px; border-radius:50%; opacity:.12; pointer-events:none; }
+.sc-label { font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--text3); margin-bottom:10px; font-weight:600; }
+.sc-val { font-family:var(--mono); font-size:26px; font-weight:600; margin-bottom:3px; }
+.sc-sub { font-size:11px; color:var(--text3); }
+.c-blue{color:var(--blue-lt)}.c-cyan{color:var(--cyan)}.c-danger{color:var(--danger)}.c-success{color:var(--success)}
+.g-blue{background:var(--blue)}.g-cyan{background:var(--cyan)}.g-danger{background:var(--danger)}.g-success{background:var(--success)}
+
+/* ============================================================
+   CARDS
+   ============================================================ */
+.card { background:var(--panel); border:1px solid var(--border); border-radius:10px; margin-bottom:18px; }
+.card-head {
+  padding:14px 20px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
+}
+.card-title { font-size:13px; font-weight:600; }
+.card-body { padding:18px 20px; }
+
+/* ============================================================
+   TABLE
+   ============================================================ */
+.tbl-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+table { width:100%; border-collapse:collapse; font-size:13px; min-width:600px; }
+thead th {
+  padding:10px 14px; text-align:left;
+  font-size:9px; letter-spacing:1.5px; text-transform:uppercase;
+  color:var(--text3); font-weight:600; border-bottom:1px solid var(--border);
+  white-space:nowrap; cursor:pointer; user-select:none; transition:color .15s;
+}
+thead th:hover { color:var(--blue-lt); }
+thead th.sorted { color:var(--blue-lt); }
+thead th.sorted::after { content:' ↕'; font-size:9px; }
+tbody tr {
+  border-bottom:1px solid rgba(26,51,88,.5); transition:background .12s;
+}
+tbody tr:last-child { border-bottom:none; }
+tbody tr:hover { background:rgba(45,126,240,.05); }
+tbody tr.low-stock-row { background:rgba(240,79,79,.04); }
+td { padding:11px 14px; color:var(--text2); vertical-align:middle; }
+td b { color:var(--text); font-weight:500; }
+
+/* ============================================================
+   BADGES
+   ============================================================ */
+.badge {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:3px 9px; border-radius:20px; font-size:11px; font-weight:600;
+  white-space:nowrap; font-family:var(--mono);
+}
+.b-blue   {background:rgba(45,126,240,.12);color:var(--blue-lt);border:1px solid rgba(45,126,240,.25)}
+.b-success{background:rgba(16,217,138,.1);color:var(--success);border:1px solid rgba(16,217,138,.25)}
+.b-danger {background:rgba(240,79,79,.1);color:var(--danger);border:1px solid rgba(240,79,79,.25)}
+.b-warn   {background:rgba(245,166,35,.1);color:var(--warn);border:1px solid rgba(245,166,35,.25)}
+.b-neutral{background:var(--panel2);color:var(--text2);border:1px solid var(--border)}
+.b-cyan   {background:rgba(0,200,224,.1);color:var(--cyan);border:1px solid rgba(0,200,224,.25)}
+
+/* ============================================================
+   FILTER BAR
+   ============================================================ */
+.fbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+.fbar-search { position:relative; flex:1; min-width:200px; }
+.fbar-search input {
+  width:100%; background:var(--panel); border:1px solid var(--border);
+  color:var(--text); padding:10px 13px 10px 34px; border-radius:var(--r);
+  font-size:13px; outline:none; transition:border-color .2s;
+}
+.fbar-search input:focus { border-color:var(--blue); }
+.fbar-icon { position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--text3); font-size:13px; pointer-events:none; }
+.fbar select {
+  background:var(--panel); border:1px solid var(--border); color:var(--text2);
+  padding:10px 13px; border-radius:var(--r); font-size:13px; outline:none;
+  cursor:pointer; transition:border-color .2s,color .2s;
+}
+.fbar select:focus { border-color:var(--blue); color:var(--text); }
+.fbar select option { background:var(--panel); }
+
+/* ============================================================
+   MODAL (single reusable)
+   ============================================================ */
+.overlay {
+  display:none; position:fixed; inset:0;
+  background:rgba(0,0,0,.75); backdrop-filter:blur(6px);
+  z-index:200; align-items:center; justify-content:center; padding:16px;
+}
+.overlay.open { display:flex; }
+.modal {
+  background:var(--panel); border:1px solid var(--border2);
+  border-radius:12px; width:100%; max-width:540px;
+  max-height:92vh; overflow-y:auto;
+  box-shadow:0 0 0 1px rgba(45,126,240,.1),0 32px 80px rgba(0,0,0,.7);
+  animation:modalIn .22s var(--ease);
+}
+@keyframes modalIn { from{opacity:0;transform:scale(.97)} to{opacity:1;transform:scale(1)} }
+.modal-head {
+  padding:18px 22px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; background:var(--panel); z-index:1;
+}
+.modal-title { font-size:15px; font-weight:600; }
+.modal-x { background:none; border:none; color:var(--text2); font-size:18px; line-height:1; padding:4px; border-radius:4px; transition:color .15s; }
+.modal-x:hover { color:var(--danger); }
+.modal-body { padding:22px; }
+.modal-foot { padding:14px 22px; border-top:1px solid var(--border); display:flex; gap:10px; justify-content:flex-end; }
+
+/* Confirm modal */
+.modal-sm { max-width:380px; }
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+#toasts {
+  position:fixed; bottom:22px; right:22px;
+  z-index:999; display:flex; flex-direction:column; gap:8px; pointer-events:none;
+}
+.toast {
+  background:var(--panel); border:1px solid var(--border2);
+  border-radius:8px; padding:11px 16px; font-size:13px;
+  display:flex; align-items:center; gap:10px;
+  box-shadow:0 8px 28px rgba(0,0,0,.5);
+  animation:toastIn .25s var(--ease); min-width:250px; max-width:320px;
+  pointer-events:auto;
+}
+@keyframes toastIn { from{opacity:0;transform:translateX(16px)} to{opacity:1;transform:translateX(0)} }
+.toast.ok  { border-left:3px solid var(--success); }
+.toast.err { border-left:3px solid var(--danger); }
+.toast.wrn { border-left:3px solid var(--warn); }
+
+/* ============================================================
+   ALERT STRIP
+   ============================================================ */
+.alert-strip {
+  display:flex; align-items:center; gap:10px;
+  padding:11px 16px; border-radius:var(--r); font-size:13px; margin-bottom:14px;
+}
+.al-warn { background:rgba(245,166,35,.08); border:1px solid rgba(245,166,35,.25); color:var(--warn); }
+
+/* ============================================================
+   DASHBOARD
+   ============================================================ */
+.dash-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+.txn-item { display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid rgba(26,51,88,.4); }
+.txn-item:last-child { border-bottom:none; }
+.txn-dot { width:32px; height:32px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; }
+.txn-dot.in  { background:rgba(16,217,138,.1); color:var(--success); }
+.txn-dot.out { background:rgba(240,79,79,.1);  color:var(--danger); }
+.txn-info { flex:1; min-width:0; }
+.txn-name { font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.txn-meta { font-size:11px; color:var(--text3); margin-top:2px; }
+.txn-qty { font-family:var(--mono); font-size:13px; font-weight:600; white-space:nowrap; }
+.txn-qty.in  { color:var(--success); }
+.txn-qty.out { color:var(--danger); }
+
+/* Stock bar */
+.sbar { width:56px; height:4px; background:var(--panel2); border-radius:2px; display:inline-block; vertical-align:middle; margin-left:7px; }
+.sbar-fill { height:100%; border-radius:2px; transition:width .4s var(--ease); }
+
+/* Empty */
+.empty { text-align:center; padding:48px 20px; color:var(--text3); }
+.empty-icon { font-size:36px; margin-bottom:10px; opacity:.3; }
+.empty p { font-size:13px; }
+
+/* ============================================================
+   ROLE BADGE in topbar
+   ============================================================ */
+.role-pill {
+  font-size:10px; font-family:var(--mono); letter-spacing:.5px;
+  padding:3px 9px; border-radius:20px; font-weight:600;
+}
+.role-admin  { background:rgba(45,126,240,.15); color:var(--blue-lt); border:1px solid rgba(45,126,240,.3); }
+.role-manager{ background:rgba(16,217,138,.12); color:var(--success);  border:1px solid rgba(16,217,138,.3); }
+.role-viewer { background:rgba(110,141,181,.12); color:var(--text2);   border:1px solid var(--border2); }
+
+/* ============================================================
+   MOBILE / RESPONSIVE
+   ============================================================ */
+#mobOverlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:99; }
+#mobOverlay.open { display:block; }
+
+@media(max-width:920px){
+  .stats { grid-template-columns:1fr 1fr; }
+  .dash-grid { grid-template-columns:1fr; }
+}
+@media(max-width:640px){
+  .sidebar { transform:translateX(-100%); }
+  .sidebar.open { transform:translateX(0); box-shadow:20px 0 60px rgba(0,0,0,.6); }
+  .main { margin-left:0; }
+  .hamburger { display:block; }
+  .stats { grid-template-columns:1fr 1fr; }
+  .content { padding:14px; }
+  .topbar { padding:0 14px; }
+  .field-row { grid-template-columns:1fr; }
+  .fbar { flex-direction:column; align-items:stretch; }
+  .fbar-search { min-width:unset; }
+}
+@media(max-width:400px){
+  .stats { grid-template-columns:1fr; }
+  .login-card { padding:32px 22px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     LOGIN
+     ============================================================ -->
+<div id="loginPage">
+  <div class="login-card">
+    <div class="lc-brand">
+      <div class="lc-icon">W</div>
+      <div>
+        <div class="lc-name">WMS<span>Pro</span></div>
+        <div style="font-size:10px;color:var(--text3)">Warehouse Management</div>
+      </div>
+    </div>
+    <div class="lc-title">Sign in</div>
+    <div class="lc-sub">Access your warehouse dashboard</div>
+    <div class="lc-hint">
+      Admin: <b>admin</b> / <b>admin123</b><br>
+      Manager: <b>manager</b> / <b>mgr123</b><br>
+      Viewer: <b>viewer</b> / <b>view123</b>
+    </div>
+    <div class="field">
+      <label>Username</label>
+      <input type="text" id="lgUser" placeholder="Enter username" autocomplete="username">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="lgPass" placeholder="Enter password" autocomplete="current-password">
+    </div>
+    <div id="loginErr">✕ Invalid username or password</div>
+    <button class="btn btn-primary btn-full" onclick="doLogin()">Sign In</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     APP SHELL
+     ============================================================ -->
+<div id="appShell">
+  <div id="mobOverlay" onclick="closeSb()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-brand">
+      <div class="sb-icon">W</div>
+      <div>
+        <div class="sb-title">WMS<span>Pro</span></div>
+        <div class="sb-sub">Warehouse System</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Main</div>
+      <div class="nav-link active" data-page="dashboard">
+        <span class="ni">▦</span> Dashboard
+      </div>
+      <div class="nav-link" data-page="inventory">
+        <span class="ni">☰</span> Inventory
+        <span class="nav-badge" id="lowBadge">0</span>
+      </div>
+      <div class="nav-link" data-page="orders">
+        <span class="ni">↕</span> Orders
+        <span class="nav-badge" id="pendBadge" style="background:rgba(245,166,35,.15);color:var(--warn)">0</span>
+      </div>
+      <div class="nav-section">Setup</div>
+      <div class="nav-link" data-page="suppliers">
+        <span class="ni">◉</span> Suppliers
+      </div>
+    </nav>
+    <div class="sb-user">
+      <div class="sb-avatar" id="sbAvatar">A</div>
+      <div style="flex:1;min-width:0">
+        <div class="sb-uname" id="sbName">Admin</div>
+        <div class="sb-urole" id="sbRole">Administrator</div>
+      </div>
+      <button class="btn btn-sm btn-outline btn-icon" onclick="doLogout()" title="Logout">⎋</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-left">
+        <button class="hamburger" onclick="toggleSb()">☰</button>
+        <div class="tb-title" id="pgTitle">Dashboard</div>
+      </div>
+      <div class="tb-right">
+        <span class="role-pill" id="rolePill"></span>
+        <span class="tb-date" id="tbDate"></span>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="pg-dashboard">
+        <div class="stats" id="dashStats"></div>
+        <div class="dash-grid">
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">⚠ Low Stock Items</span>
+              <button class="btn btn-sm btn-outline" onclick="goPage('inventory')">View All</button>
+            </div>
+            <div class="card-body" id="dashLow"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="card-title">↕ Recent Transactions</span></div>
+            <div class="card-body" id="dashTxns"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INVENTORY -->
+      <div class="page" id="pg-inventory">
+        <div id="invAlert"></div>
+        <div class="fbar">
+          <div class="fbar-search">
+            <span class="fbar-icon">⌕</span>
+            <input type="text" id="invQ" placeholder="Search name, code…" oninput="renderTable('items')">
+          </div>
+          <select id="invCat" onchange="renderTable('items')">
+            <option value="">All Categories</option>
+          </select>
+          <select id="invStock" onchange="renderTable('items')">
+            <option value="">All Stock</option>
+            <option value="low">Low Stock</option>
+            <option value="ok">In Stock</option>
+          </select>
+          <button class="btn btn-success btn-sm" onclick="exportCSV('items')" title="Export CSV">↓ CSV</button>
+          <button class="btn btn-primary" id="addItemBtn" onclick="openModal('items')">+ Add Item</button>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <div class="tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-sort="code">Code</th>
+                    <th data-sort="name">Name</th>
+                    <th data-sort="cat">Category</th>
+                    <th data-sort="qty">Qty</th>
+                    <th data-sort="price">Price (USD)</th>
+                    <th>Supplier</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="invBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ORDERS -->
+      <div class="page" id="pg-orders">
+        <div class="fbar">
+          <div class="fbar-search">
+            <span class="fbar-icon">⌕</span>
+            <input type="text" id="ordQ" placeholder="Search orders…" oninput="renderTable('orders')">
+          </div>
+          <select id="ordTypeF" onchange="renderTable('orders')">
+            <option value="">All Types</option>
+            <option value="incoming">Incoming</option>
+            <option value="outgoing">Outgoing</option>
+          </select>
+          <select id="ordStatF" onchange="renderTable('orders')">
+            <option value="">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <button class="btn btn-success btn-sm" onclick="exportCSV('orders')" title="Export CSV">↓ CSV</button>
+          <button class="btn btn-primary" id="addOrdBtn" onclick="openModal('orders')">+ New Order</button>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <div class="tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th data-sort="type">Type</th>
+                    <th>Item</th>
+                    <th data-sort="qty">Qty</th>
+                    <th>Party</th>
+                    <th data-sort="date">Date</th>
+                    <th data-sort="status">Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="ordBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUPPLIERS -->
+      <div class="page" id="pg-suppliers">
+        <div class="fbar">
+          <div class="fbar-search">
+            <span class="fbar-icon">⌕</span>
+            <input type="text" id="supQ" placeholder="Search suppliers…" oninput="renderTable('suppliers')">
+          </div>
+          <button class="btn btn-primary" id="addSupBtn" onclick="openModal('suppliers')">+ Add Supplier</button>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0">
+            <div class="tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-sort="name">Company</th>
+                    <th>Contact</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th data-sort="cat">Category</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="supBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /appShell -->
+
+<!-- ============================================================
+     SINGLE REUSABLE MODAL
+     ============================================================ -->
+<div class="overlay" id="mainModal">
+  <div class="modal" id="mainModalBox">
+    <div class="modal-head">
+      <span class="modal-title" id="modalTitle">—</span>
+      <button class="modal-x" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="overlay" id="confirmOverlay">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <span class="modal-title">Confirm Delete</span>
+      <button class="modal-x" onclick="closeConfirm()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:14px;color:var(--text2)" id="confirmMsg"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeConfirm()">Cancel</button>
+      <button class="btn btn-danger" id="confirmOk">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toasts"></div>
+
+<!-- ============================================================
+     JAVASCRIPT — DRY, Modular, Scalable
+     ============================================================ -->
+<script>
+'use strict';
+
+/* ============================================================
+   CONSTANTS & CONFIG
+   ============================================================ */
+const CATS = ['Electronics','Hardware','Raw Materials','Packaging','Tools','Safety','Other'];
+const ORDER_STATUSES = ['pending','completed','cancelled'];
+const PAGE_TITLES = { dashboard:'Dashboard', inventory:'Inventory', orders:'Orders', suppliers:'Suppliers' };
+
+// Role permissions
+const ROLES = {
+  admin:   { label:'Administrator', canWrite:true,  canDelete:true  },
+  manager: { label:'Manager',       canWrite:true,  canDelete:false },
+  viewer:  { label:'Viewer',        canWrite:false, canDelete:false },
+};
+
+const USERS = [
+  { u:'admin',   p:'admin123',  name:'Admin',   role:'admin'   },
+  { u:'manager', p:'mgr123',    name:'Manager', role:'manager' },
+  { u:'viewer',  p:'view123',   name:'Viewer',  role:'viewer'  },
+];
+
+// Sort state per table
+const sortState = { items:{col:'',asc:true}, orders:{col:'',asc:true}, suppliers:{col:'',asc:true} };
+
+// Current modal type/id
+let _modalType = '';
+let _modalId   = '';
+let _currentUser = null;
+
+/* ============================================================
+   LOCAL STORAGE — getData / setData (DRY)
+   ============================================================ */
+const KEYS = { items:'wms3_items', orders:'wms3_orders', suppliers:'wms3_suppliers', session:'wms3_sess' };
+
+function getData(type) {
+  return JSON.parse(localStorage.getItem(KEYS[type]) || '[]');
+}
+function setData(type, data) {
+  localStorage.setItem(KEYS[type], JSON.stringify(data));
+}
+function uid() {
+  return '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+}
+
+function initDB() {
+  ['items','orders','suppliers'].forEach(t => {
+    if (!localStorage.getItem(KEYS[t])) setData(t, []);
+  });
+}
+
+/* ============================================================
+   AUTH
+   ============================================================ */
+function doLogin() {
+  const u = document.getElementById('lgUser').value.trim();
+  const p = document.getElementById('lgPass').value;
+  const user = USERS.find(x => x.u === u && x.p === p);
+  if (!user) {
+    document.getElementById('loginErr').style.display = 'block';
+    return;
+  }
+  document.getElementById('loginErr').style.display = 'none';
+  localStorage.setItem(KEYS.session, JSON.stringify(user));
+  bootApp(user);
+}
+function doLogout() {
+  localStorage.removeItem(KEYS.session);
+  _currentUser = null;
+  document.getElementById('appShell').style.display = 'none';
+  document.getElementById('loginPage').style.display = 'flex';
+  document.getElementById('lgUser').value = '';
+  document.getElementById('lgPass').value = '';
+}
+document.getElementById('lgPass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+function bootApp(user) {
+  _currentUser = user;
+  const role = ROLES[user.role] || ROLES.viewer;
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('appShell').style.display  = 'block';
+  document.getElementById('sbName').textContent   = user.name;
+  document.getElementById('sbRole').textContent   = role.label;
+  document.getElementById('sbAvatar').textContent = user.name[0].toUpperCase();
+  document.getElementById('tbDate').textContent   = new Date().toDateString();
+
+  // Role pill
+  const pill = document.getElementById('rolePill');
+  pill.textContent = role.label;
+  pill.className = `role-pill role-${user.role}`;
+
+  // Hide write buttons for viewers
+  applyRolePermissions(role);
+  renderDash();
+  refreshBadges();
+}
+
+function applyRolePermissions(role) {
+  ['addItemBtn','addOrdBtn','addSupBtn'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.style.display = role.canWrite ? '' : 'none';
+  });
+}
+
+function canWrite() { return _currentUser && ROLES[_currentUser.role]?.canWrite; }
+function canDelete() { return _currentUser && ROLES[_currentUser.role]?.canDelete; }
+
+window.addEventListener('load', () => {
+  initDB();
+  const sess = localStorage.getItem(KEYS.session);
+  if (sess) bootApp(JSON.parse(sess));
+});
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+function goPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+  const pg = document.getElementById('pg-'+id);
+  if (pg) pg.classList.add('active');
+  const nl = document.querySelector(`.nav-link[data-page="${id}"]`);
+  if (nl) nl.classList.add('active');
+  document.getElementById('pgTitle').textContent = PAGE_TITLES[id] || id;
+  closeSb();
+  if(id==='dashboard') renderDash();
+  if(id==='inventory') { fillCatFilter(); renderTable('items'); }
+  if(id==='orders')    renderTable('orders');
+  if(id==='suppliers') renderTable('suppliers');
+}
+
+// Nav links click handler
+document.querySelectorAll('.nav-link[data-page]').forEach(el => {
+  el.addEventListener('click', () => goPage(el.dataset.page));
+});
+
+function toggleSb() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('mobOverlay').classList.toggle('open');
+}
+function closeSb() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('mobOverlay').classList.remove('open');
+}
+
+/* ============================================================
+   TOAST — reusable
+   ============================================================ */
+function toast(msg, type='ok') {
+  const icons = { ok:'✓', err:'✕', wrn:'⚠', info:'ℹ' };
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${icons[type]||'ℹ'}</span><span>${msg}</span>`;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+/* ============================================================
+   CONFIRM DELETE
+   ============================================================ */
+function confirmDel(msg, cb) {
+  document.getElementById('confirmMsg').textContent = msg;
+  document.getElementById('confirmOk').onclick = () => { cb(); closeConfirm(); };
+  document.getElementById('confirmOverlay').classList.add('open');
+}
+function closeConfirm() {
+  document.getElementById('confirmOverlay').classList.remove('open');
+}
+document.getElementById('confirmOverlay').addEventListener('click', e => {
+  if(e.target === document.getElementById('confirmOverlay')) closeConfirm();
+});
+
+/* ============================================================
+   BADGES (sidebar)
+   ============================================================ */
+function refreshBadges() {
+  const items  = getData('items');
+  const orders = getData('orders');
+  const low     = items.filter(i => i.qty <= (i.thr||0)).length;
+  const pending = orders.filter(o => o.status==='pending').length;
+
+  const lb = document.getElementById('lowBadge');
+  lb.textContent = low;
+  lb.style.display = low ? 'block' : 'none';
+
+  const pb = document.getElementById('pendBadge');
+  pb.textContent = pending;
+  pb.style.display = pending ? 'block' : 'none';
+}
+
+/* ============================================================
+   DASHBOARD
+   ============================================================ */
+function renderDash() {
+  const items  = getData('items');
+  const orders = getData('orders');
+  const low    = items.filter(i => i.qty <= (i.thr||0));
+  const val    = items.reduce((a,i) => a + i.qty * i.price, 0);
+  const pending = orders.filter(o => o.status==='pending').length;
+
+  document.getElementById('dashStats').innerHTML = `
+    <div class="sc"><div class="sc-glow g-blue"></div>
+      <div class="sc-label">Total Items</div>
+      <div class="sc-val c-blue">${items.length}</div>
+      <div class="sc-sub">SKUs tracked</div>
+    </div>
+    <div class="sc"><div class="sc-glow g-danger"></div>
+      <div class="sc-label">Low Stock</div>
+      <div class="sc-val c-danger">${low.length}</div>
+      <div class="sc-sub">Below threshold</div>
+    </div>
+    <div class="sc"><div class="sc-glow g-cyan"></div>
+      <div class="sc-label">Total Orders</div>
+      <div class="sc-val c-cyan">${orders.length}</div>
+      <div class="sc-sub">${pending} pending</div>
+    </div>
+    <div class="sc"><div class="sc-glow g-success"></div>
+      <div class="sc-label">Stock Value</div>
+      <div class="sc-val c-success" style="font-size:20px">$${val.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+      <div class="sc-sub">Total USD value</div>
+    </div>`;
+
+  // Low stock list
+  const lsEl = document.getElementById('dashLow');
+  lsEl.innerHTML = !low.length
+    ? `<div class="empty"><div class="empty-icon">✓</div><p>All items well stocked</p></div>`
+    : low.map(i => {
+        const pct = Math.min(Math.round((i.qty/Math.max(i.thr,1))*100),100);
+        return `<div class="txn-item">
+          <div class="txn-dot out">!</div>
+          <div class="txn-info">
+            <div class="txn-name">${i.name}</div>
+            <div class="txn-meta">${i.code} · threshold: ${i.thr||0}</div>
+          </div>
+          <div>
+            <span class="txn-qty out">${i.qty}</span>
+            <span class="sbar"><span class="sbar-fill" style="width:${pct}%;background:${pct<30?'var(--danger)':'var(--warn)'}"></span></span>
+          </div>
+        </div>`;
+      }).join('');
+
+  // Recent txns
+  const recent = [...orders].sort((a,b) => new Date(b.date)-new Date(a.date)).slice(0,6);
+  const txEl = document.getElementById('dashTxns');
+  txEl.innerHTML = !recent.length
+    ? `<div class="empty"><div class="empty-icon">↕</div><p>No transactions yet</p></div>`
+    : recent.map(o => {
+        const item = items.find(i => i.id===o.itemId);
+        return `<div class="txn-item">
+          <div class="txn-dot ${o.type==='incoming'?'in':'out'}">${o.type==='incoming'?'↓':'↑'}</div>
+          <div class="txn-info">
+            <div class="txn-name">${item?item.name:'Unknown'}</div>
+            <div class="txn-meta">${o.party||'—'} · ${fmtDate(o.date)}</div>
+          </div>
+          <div class="txn-qty ${o.type==='incoming'?'in':'out'}">${o.type==='incoming'?'+':'-'}${o.qty}</div>
+        </div>`;
+      }).join('');
+
+  refreshBadges();
+}
+
+/* ============================================================
+   DATE FORMATTER
+   ============================================================ */
+function fmtDate(d) {
+  if(!d) return '—';
+  const dt = new Date(d);
+  return dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+
+/* ============================================================
+   CENTRALIZED TABLE RENDERER — renderTable(type)
+   ============================================================ */
+function renderTable(type) {
+  if(type==='items')     renderItems();
+  else if(type==='orders')    renderOrders();
+  else if(type==='suppliers') renderSuppliers();
+}
+
+/* -- SORT HELPER -- */
+function sortData(arr, col, asc) {
+  if(!col) return arr;
+  return [...arr].sort((a,b) => {
+    let va = a[col]??'', vb = b[col]??'';
+    if(typeof va==='number') return asc ? va-vb : vb-va;
+    return asc ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+  });
+}
+
+function initSortHeaders(tbodyId, type) {
+  const table = document.getElementById(tbodyId)?.closest('table');
+  if(!table) return;
+  table.querySelectorAll('thead th[data-sort]').forEach(th => {
+    th.onclick = () => {
+      const col = th.dataset.sort;
+      if(sortState[type].col===col) sortState[type].asc = !sortState[type].asc;
+      else { sortState[type].col=col; sortState[type].asc=true; }
+      table.querySelectorAll('thead th').forEach(t => t.classList.remove('sorted'));
+      th.classList.add('sorted');
+      renderTable(type);
+    };
+  });
+}
+
+/* ============================================================
+   ITEMS TABLE
+   ============================================================ */
+function fillCatFilter() {
+  const cats = [...new Set(getData('items').map(i=>i.cat).filter(Boolean))];
+  const el = document.getElementById('invCat');
+  const cur = el.value;
+  el.innerHTML = '<option value="">All Categories</option>' +
+    cats.map(c=>`<option${c===cur?' selected':''}>${c}</option>`).join('');
+}
+
+function renderItems() {
+  const q     = (document.getElementById('invQ').value||'').toLowerCase();
+  const cat   = document.getElementById('invCat').value;
+  const stock = document.getElementById('invStock').value;
+  const sups  = getData('suppliers');
+
+  let items = getData('items').filter(i => {
+    const hit  = !q || i.name.toLowerCase().includes(q) || i.code.toLowerCase().includes(q);
+    const catOk = !cat || i.cat===cat;
+    const stOk  = !stock || (stock==='low'?i.qty<=(i.thr||0):i.qty>(i.thr||0));
+    return hit && catOk && stOk;
+  });
+
+  items = sortData(items, sortState.items.col, sortState.items.asc);
+
+  // Alert
+  const allLow = getData('items').filter(i=>i.qty<=(i.thr||0));
+  document.getElementById('invAlert').innerHTML = allLow.length
+    ? `<div class="alert-strip al-warn">⚠ ${allLow.length} item(s) below low stock threshold: ${allLow.map(i=>i.name).join(', ')}</div>`
+    : '';
+
+  refreshBadges();
+  const tbody = document.getElementById('invBody');
+  if(!items.length){
+    tbody.innerHTML=`<tr><td colspan="8"><div class="empty"><div class="empty-icon">☰</div><p>No items found</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = items.map(i => {
+    const sup   = sups.find(s=>s.id===i.sup);
+    const isLow = i.qty<=(i.thr||0);
+    const pct   = Math.min(Math.round((i.qty/Math.max(i.thr||1,1))*100),100);
+    const write = canWrite(), del = canDelete();
+    return `<tr class="${isLow?'low-stock-row':''}" data-id="${i.id}">
+      <td><code style="font-family:var(--mono);font-size:11px;color:var(--cyan)">${i.code}</code></td>
+      <td><b>${i.name}</b>${i.note?`<div style="font-size:11px;color:var(--text3)">${i.note}</div>`:''}</td>
+      <td><span class="badge b-neutral">${i.cat||'—'}</span></td>
+      <td>
+        <b style="color:${isLow?'var(--danger)':''}">${i.qty}</b>
+        <span class="sbar"><span class="sbar-fill" style="width:${pct}%;background:${isLow?'var(--danger)':'var(--success)'}"></span></span>
+      </td>
+      <td><b>$${Number(i.price).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</b></td>
+      <td>${sup?sup.name:'<span style="color:var(--text3)">—</span>'}</td>
+      <td>${isLow?'<span class="badge b-danger">Low Stock</span>':'<span class="badge b-success">In Stock</span>'}</td>
+      <td>
+        <div style="display:flex;gap:6px">
+          ${write?`<button class="btn btn-sm btn-outline btn-icon" onclick="openModal('items','${i.id}')" title="Edit">✎</button>`:''}
+          ${del?`<button class="btn btn-sm btn-danger btn-icon" onclick="deleteRecord('items','${i.id}')" title="Delete">✕</button>`:''}
+          ${!write&&!del?'<span style="color:var(--text3);font-size:12px">View only</span>':''}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+  initSortHeaders('invBody','items');
+}
+
+/* ============================================================
+   ORDERS TABLE
+   ============================================================ */
+function renderOrders() {
+  const q    = (document.getElementById('ordQ').value||'').toLowerCase();
+  const type = document.getElementById('ordTypeF').value;
+  const stat = document.getElementById('ordStatF').value;
+  const items = getData('items');
+
+  let orders = getData('orders').filter(o => {
+    const item = items.find(i=>i.id===o.itemId);
+    const hit  = !q||(item&&item.name.toLowerCase().includes(q))||(o.party||'').toLowerCase().includes(q);
+    return hit && (!type||o.type===type) && (!stat||o.status===stat);
+  });
+
+  orders = sortData(orders, sortState.orders.col, sortState.orders.asc);
+
+  const tbody = document.getElementById('ordBody');
+  if(!orders.length){
+    tbody.innerHTML=`<tr><td colspan="8"><div class="empty"><div class="empty-icon">↕</div><p>No orders found</p></div></td></tr>`;
+    return;
+  }
+  const sBadge = { pending:'b-warn', completed:'b-success', cancelled:'b-danger' };
+  const write = canWrite(), del = canDelete();
+  tbody.innerHTML = orders.map(o => {
+    const item = items.find(i=>i.id===o.itemId);
+    return `<tr data-id="${o.id}">
+      <td><code style="font-family:var(--mono);font-size:10px;color:var(--text3)">#${o.id.slice(-6).toUpperCase()}</code></td>
+      <td>${o.type==='incoming'?'<span class="badge b-success">↓ In</span>':'<span class="badge b-danger">↑ Out</span>'}</td>
+      <td><b>${item?item.name:'Unknown'}</b></td>
+      <td><b>${o.qty}</b></td>
+      <td>${o.party||'—'}</td>
+      <td>${fmtDate(o.date)}</td>
+      <td><span class="badge ${sBadge[o.status]||'b-neutral'}">${o.status}</span></td>
+      <td>
+        <div style="display:flex;gap:6px">
+          ${write?`<button class="btn btn-sm btn-outline btn-icon" onclick="openModal('orders','${o.id}')" title="Edit">✎</button>`:''}
+          ${del?`<button class="btn btn-sm btn-danger btn-icon" onclick="deleteRecord('orders','${o.id}')" title="Delete">✕</button>`:''}
+          ${!write&&!del?'<span style="color:var(--text3);font-size:12px">View only</span>':''}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+  initSortHeaders('ordBody','orders');
+}
+
+/* ============================================================
+   SUPPLIERS TABLE
+   ============================================================ */
+function renderSuppliers() {
+  const q = (document.getElementById('supQ').value||'').toLowerCase();
+  let sups = getData('suppliers').filter(s =>
+    !q||s.name.toLowerCase().includes(q)||(s.contact||'').toLowerCase().includes(q)||(s.email||'').toLowerCase().includes(q)
+  );
+  sups = sortData(sups, sortState.suppliers.col, sortState.suppliers.asc);
+
+  const tbody = document.getElementById('supBody');
+  if(!sups.length){
+    tbody.innerHTML=`<tr><td colspan="6"><div class="empty"><div class="empty-icon">◉</div><p>No suppliers yet</p></div></td></tr>`;
+    return;
+  }
+  const write = canWrite(), del = canDelete();
+  tbody.innerHTML = sups.map(s => `
+    <tr data-id="${s.id}">
+      <td><b>${s.name}</b>${s.city?`<div style="font-size:11px;color:var(--text3)">${s.city}</div>`:''}</td>
+      <td>${s.contact||'—'}</td>
+      <td>${s.email?`<a href="mailto:${s.email}" style="color:var(--blue-lt)">${s.email}</a>`:'—'}</td>
+      <td>${s.phone||'—'}</td>
+      <td>${s.cat?`<span class="badge b-neutral">${s.cat}</span>`:'—'}</td>
+      <td>
+        <div style="display:flex;gap:6px">
+          ${write?`<button class="btn btn-sm btn-outline btn-icon" onclick="openModal('suppliers','${s.id}')" title="Edit">✎</button>`:''}
+          ${del?`<button class="btn btn-sm btn-danger btn-icon" onclick="deleteRecord('suppliers','${s.id}')" title="Delete">✕</button>`:''}
+          ${!write&&!del?'<span style="color:var(--text3);font-size:12px">View only</span>':''}
+        </div>
+      </td>
+    </tr>`).join('');
+  initSortHeaders('supBody','suppliers');
+}
+
+/* ============================================================
+   SINGLE MODAL SYSTEM — openModal(type, id?)
+   ============================================================ */
+
+// Modal form field definitions — centralized schema
+const MODAL_SCHEMAS = {
+  items: {
+    title: id => id ? 'Edit Item' : 'Add Item',
+    fields: () => {
+      const supOpts = getData('suppliers').map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+      const catOpts = CATS.map(c=>`<option>${c}</option>`).join('');
+      return `
+        <div class="field-row">
+          <div class="field"><label>Item Name *</label><input type="text" id="f_name" placeholder="e.g. Steel Bolt"></div>
+          <div class="field"><label>Item Code *</label><input type="text" id="f_code" placeholder="e.g. BOLT-001"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Category *</label>
+            <select id="f_cat"><option value="">Select…</option>${catOpts}</select>
+          </div>
+          <div class="field"><label>Quantity *</label><input type="number" id="f_qty" placeholder="0" min="0"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Price (USD $) *</label><input type="number" id="f_price" placeholder="0.00" min="0" step="0.01"></div>
+          <div class="field"><label>Low Stock Threshold</label><input type="number" id="f_thr" placeholder="10" min="0"></div>
+        </div>
+        <div class="field"><label>Supplier</label>
+          <select id="f_sup"><option value="">No supplier</option>${supOpts}</select>
+        </div>
+        <div class="field"><label>Notes</label><textarea id="f_note" rows="2" placeholder="Optional…"></textarea></div>`;
+    },
+    populate: (record) => {
+      document.getElementById('f_name').value  = record.name||'';
+      document.getElementById('f_code').value  = record.code||'';
+      document.getElementById('f_cat').value   = record.cat||'';
+      document.getElementById('f_qty').value   = record.qty??'';
+      document.getElementById('f_price').value = record.price??'';
+      document.getElementById('f_thr').value   = record.thr??10;
+      document.getElementById('f_sup').value   = record.sup||'';
+      document.getElementById('f_note').value  = record.note||'';
+    },
+    collect: () => ({
+      name:  document.getElementById('f_name').value.trim(),
+      code:  document.getElementById('f_code').value.trim(),
+      cat:   document.getElementById('f_cat').value,
+      qty:   parseInt(document.getElementById('f_qty').value)||0,
+      price: parseFloat(document.getElementById('f_price').value)||0,
+      thr:   parseInt(document.getElementById('f_thr').value)||10,
+      sup:   document.getElementById('f_sup').value,
+      note:  document.getElementById('f_note').value.trim(),
+    }),
+    validate: (d) => {
+      if(!d.name) return 'Item name is required';
+      if(!d.code) return 'Item code is required';
+      if(!d.cat)  return 'Category is required';
+      return null;
+    },
+    afterSave: () => { fillCatFilter(); renderTable('items'); refreshBadges(); }
+  },
+
+  orders: {
+    title: id => id ? 'Edit Order' : 'New Order',
+    fields: () => {
+      const itemOpts = getData('items').map(i=>`<option value="${i.id}">${i.name} (${i.code})</option>`).join('');
+      const statOpts = ORDER_STATUSES.map(s=>`<option value="${s}">${s.charAt(0).toUpperCase()+s.slice(1)}</option>`).join('');
+      return `
+        <div class="field-row">
+          <div class="field"><label>Order Type *</label>
+            <select id="f_type">
+              <option value="">Select…</option>
+              <option value="incoming">↓ Incoming (Stock In)</option>
+              <option value="outgoing">↑ Outgoing (Stock Out)</option>
+            </select>
+          </div>
+          <div class="field"><label>Item *</label>
+            <select id="f_itemId"><option value="">Select item…</option>${itemOpts}</select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Quantity *</label><input type="number" id="f_qty" placeholder="0" min="1"></div>
+          <div class="field"><label>Date</label><input type="date" id="f_date" value="${new Date().toISOString().slice(0,10)}"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Supplier / Customer</label><input type="text" id="f_party" placeholder="Name"></div>
+          <div class="field"><label>Status</label><select id="f_status">${statOpts}</select></div>
+        </div>
+        <div class="field"><label>Notes</label><textarea id="f_note" rows="2" placeholder="Optional…"></textarea></div>`;
+    },
+    populate: (record) => {
+      document.getElementById('f_type').value   = record.type||'';
+      document.getElementById('f_itemId').value = record.itemId||'';
+      document.getElementById('f_qty').value    = record.qty??'';
+      document.getElementById('f_date').value   = record.date||new Date().toISOString().slice(0,10);
+      document.getElementById('f_party').value  = record.party||'';
+      document.getElementById('f_status').value = record.status||'pending';
+      document.getElementById('f_note').value   = record.note||'';
+    },
+    collect: () => ({
+      type:   document.getElementById('f_type').value,
+      itemId: document.getElementById('f_itemId').value,
+      qty:    parseInt(document.getElementById('f_qty').value)||0,
+      date:   document.getElementById('f_date').value,
+      party:  document.getElementById('f_party').value.trim(),
+      status: document.getElementById('f_status').value,
+      note:   document.getElementById('f_note').value.trim(),
+    }),
+    validate: (d) => {
+      if(!d.type)   return 'Order type is required';
+      if(!d.itemId) return 'Item is required';
+      if(!d.qty)    return 'Quantity must be > 0';
+      return null;
+    },
+    afterSave: (data, oldData) => {
+      // Auto-update inventory on completed orders
+      if(data.status==='completed') {
+        const items = getData('items');
+        const idx   = items.findIndex(i=>i.id===data.itemId);
+        if(idx>-1){
+          // Reverse previous effect if editing
+          if(oldData && oldData.status==='completed'){
+            items[idx].qty += (oldData.type==='incoming' ? -oldData.qty : oldData.qty);
+          }
+          items[idx].qty += (data.type==='incoming' ? data.qty : -data.qty);
+          if(items[idx].qty<0) items[idx].qty=0;
+          setData('items', items);
+        }
+      }
+      renderTable('orders'); refreshBadges();
+    }
+  },
+
+  suppliers: {
+    title: id => id ? 'Edit Supplier' : 'Add Supplier',
+    fields: () => {
+      const catOpts = CATS.map(c=>`<option>${c}</option>`).join('');
+      return `
+        <div class="field-row">
+          <div class="field"><label>Company Name *</label><input type="text" id="f_name" placeholder="Company Ltd."></div>
+          <div class="field"><label>Contact Person</label><input type="text" id="f_contact" placeholder="Full name"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Email</label><input type="email" id="f_email" placeholder="email@domain.com"></div>
+          <div class="field"><label>Phone</label><input type="text" id="f_phone" placeholder="+1 000 000 0000"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Category</label>
+            <select id="f_cat"><option value="">Select…</option>${catOpts}</select>
+          </div>
+          <div class="field"><label>City</label><input type="text" id="f_city" placeholder="New York"></div>
+        </div>
+        <div class="field"><label>Address</label><textarea id="f_addr" rows="2" placeholder="Full address…"></textarea></div>`;
+    },
+    populate: (record) => {
+      document.getElementById('f_name').value    = record.name||'';
+      document.getElementById('f_contact').value = record.contact||'';
+      document.getElementById('f_email').value   = record.email||'';
+      document.getElementById('f_phone').value   = record.phone||'';
+      document.getElementById('f_cat').value     = record.cat||'';
+      document.getElementById('f_city').value    = record.city||'';
+      document.getElementById('f_addr').value    = record.addr||'';
+    },
+    collect: () => ({
+      name:    document.getElementById('f_name').value.trim(),
+      contact: document.getElementById('f_contact').value.trim(),
+      email:   document.getElementById('f_email').value.trim(),
+      phone:   document.getElementById('f_phone').value.trim(),
+      cat:     document.getElementById('f_cat').value,
+      city:    document.getElementById('f_city').value.trim(),
+      addr:    document.getElementById('f_addr').value.trim(),
+    }),
+    validate: (d) => {
+      if(!d.name) return 'Company name is required';
+      return null;
+    },
+    afterSave: () => renderTable('suppliers')
+  }
+};
+
+/* -- openModal: single entry point for all modal opens -- */
+function openModal(type, id='') {
+  if(!canWrite()) { toast('You do not have permission to edit','wrn'); return; }
+  const schema = MODAL_SCHEMAS[type];
+  if(!schema) return;
+  _modalType = type;
+  _modalId   = id;
+
+  document.getElementById('modalTitle').textContent = schema.title(id);
+  document.getElementById('modalBody').innerHTML    = schema.fields();
+  document.getElementById('modalFoot').innerHTML    = `
+    <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="saveModal()">Save</button>`;
+
+  if(id){
+    const record = getData(type).find(r=>r.id===id);
+    if(record) schema.populate(record);
+  }
+  document.getElementById('mainModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('mainModal').classList.remove('open');
+  _modalType=''; _modalId='';
+}
+
+document.getElementById('mainModal').addEventListener('click', e => {
+  if(e.target===document.getElementById('mainModal')) closeModal();
+});
+
+/* -- saveModal: single save handler for all types -- */
+function saveModal() {
+  const schema = MODAL_SCHEMAS[_modalType];
+  if(!schema) return;
+  const data = schema.collect();
+  const err  = schema.validate(data);
+  if(err){ toast(err,'err'); return; }
+
+  const all = getData(_modalType);
+  let oldData = null;
+
+  if(_modalId){
+    const idx = all.findIndex(r=>r.id===_modalId);
+    if(idx>-1){
+      oldData = {...all[idx]};
+      all[idx] = {...all[idx], ...data};
+    }
+    setData(_modalType, all);
+    toast(`${_modalType.slice(0,-1)} updated`);
+  } else {
+    // Duplicate code check for items
+    if(_modalType==='items' && all.find(i=>i.code===data.code)){
+      toast('Item code already exists','err'); return;
+    }
+    all.push({id:uid(), ...data});
+    setData(_modalType, all);
+    toast(`${_modalType.slice(0,-1)} added`);
+  }
+
+  closeModal();
+  schema.afterSave(data, oldData);
+}
+
+/* ============================================================
+   DELETE — centralized deleteRecord(type, id)
+   ============================================================ */
+function deleteRecord(type, id) {
+  if(!canDelete()){ toast('You do not have permission to delete','wrn'); return; }
+  const record = getData(type).find(r=>r.id===id);
+  const label  = record?.name || record?.code || 'this record';
+  confirmDel(`Delete "${label}"? This cannot be undone.`, () => {
+    setData(type, getData(type).filter(r=>r.id!==id));
+    toast(`Deleted successfully`,'wrn');
+    renderTable(type);
+    if(type==='items') { fillCatFilter(); refreshBadges(); }
+    if(type==='orders') refreshBadges();
+  });
+}
+
+/* ============================================================
+   CSV EXPORT — exportCSV(type)
+   ============================================================ */
+function exportCSV(type) {
+  const data = getData(type);
+  if(!data.length){ toast('No data to export','wrn'); return; }
+
+  let headers=[], rows=[];
+
+  if(type==='items'){
+    headers = ['Code','Name','Category','Quantity','Price (USD)','Threshold','Supplier','Notes'];
+    const sups = getData('suppliers');
+    rows = data.map(i => {
+      const sup = sups.find(s=>s.id===i.sup);
+      return [i.code,i.name,i.cat,i.qty,i.price,i.thr,sup?sup.name:'',i.note||''];
+    });
+  } else if(type==='orders'){
+    headers = ['Order ID','Type','Item','Quantity','Party','Date','Status','Notes'];
+    const items = getData('items');
+    rows = data.map(o => {
+      const item = items.find(i=>i.id===o.itemId);
+      return [o.id.slice(-6).toUpperCase(),o.type,item?item.name:'Unknown',o.qty,o.party||'',o.date||'',o.status,o.note||''];
+    });
+  }
+
+  const csv = [headers, ...rows].map(r =>
+    r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')
+  ).join('\n');
+
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url;
+  a.download = `wms_${type}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast(`${type} exported as CSV`);
+}
+</script>
+</body>
+</html>
